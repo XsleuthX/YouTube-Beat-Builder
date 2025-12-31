@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Moodboard Script Bundle Editor (Prototype v7.5)</title>
+  <style>
+    :root {
+      --bg:#0b0d12; --panel:#121725; --text:#e8edf7; --muted:#a9b3c7;
+      --stroke:#24304a; --chip:#1b2440; --good:#2dd4bf;
+      --radius:16px; --shadow: 0 8px 24px rgba(0,0,0,0.35);
+      /* Default content font size */
+      --contentFontSize: 18px;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans";
+      background: radial-gradient(1200px 800px at 20% 0%, #141b31 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    header {
+      padding:18px 20px;
+      border-bottom:1px solid var(--stroke);
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:50;
+      backdrop-filter: blur(10px);
+      background: rgba(11,13,18,0.78);
+    }
+    header h1 { margin:0; font-size:14px; letter-spacing:.3px; }
+    header .meta { color:var(--muted); font-size:12px; }
+    .wrap { display:grid; grid-template-columns: 440px 1fr; gap:14px; padding:14px; }
+    .panel {
+      background: linear-gradient(180deg, rgba(18,23,37,0.9), rgba(15,20,34,0.9));
+      border:1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      min-width:0;
+    }
+    .panel h2 {
+      margin:0; padding:12px 14px 10px;
+      font-size:13px; color:#cfe0ff;
+      border-bottom:1px solid var(--stroke);
+    }
+    .panel .body { padding:12px 14px 14px; }
+    textarea {
+      width:100%;
+      min-height:260px;
+      resize:vertical;
+      border-radius:12px;
+      border:1px solid var(--stroke);
+      background:#0b1020;
+      color:var(--text);
+      padding:12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size:var(--contentFontSize);
+      line-height:1.45;
+      outline:none;
+    }
+    input {
+      width:100%;
+      border-radius:12px;
+      border:1px solid var(--stroke);
+      background:#0b1020;
+      color:var(--text);
+      padding:10px 10px;
+      outline:none;
+      font-size:var(--contentFontSize);
+    }
+    input::placeholder, textarea::placeholder { color: rgba(169,179,199,0.7); }
+    button {
+      border:1px solid var(--stroke);
+      background:#0b1020;
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:12px;
+    }
+    button:hover { border-color:#3a4b73; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .hint { color:var(--muted); font-size:12px; line-height:1.4; margin:10px 0 0; }
+    .pill {
+      display:inline-flex; align-items:center; gap:6px;
+      background:var(--chip);
+      border:1px solid var(--stroke);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:#d8e2ff;
+      white-space:nowrap;
+    }
+    .pill.good { border-color: rgba(45,212,191,0.4); }
+    .section { padding:14px; border-top:1px solid var(--stroke); }
+    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:12px; padding:14px; }
+    .card {
+      border:1px solid var(--stroke);
+      border-radius:16px;
+      background: rgba(10,14,26,0.75);
+      padding:12px;
+      min-width:0;
+    }
+    .small { color:var(--muted); font-size:12px; }
+    .twoCol { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .box {
+      border:1px solid var(--stroke);
+      border-radius:16px;
+      background: rgba(10,14,26,0.6);
+      padding:12px;
+      min-width:0;
+    }
+    .box h4 { margin:0 0 8px; font-size:12px; color:#cfe0ff; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px; }
+    .listRow { display:flex; gap:10px; align-items:flex-start; margin-bottom:8px; }
+    .listRow input { flex:1; }
+    .iconBtn { width:auto; padding:8px 10px; font-weight:800; }
+    details {
+      border:1px solid rgba(36,48,74,0.7);
+      border-radius:14px;
+      padding:10px 10px;
+      background: rgba(11,16,32,0.45);
+    }
+    summary {
+      cursor:pointer;
+      color:#cfe0ff;
+      font-size:12px;
+      font-weight:700;
+      list-style:none;
+    }
+    summary::-webkit-details-marker { display:none; }
+    .hr { height:1px; background:rgba(36,48,74,0.7); margin:10px 0; }
+    .fileBtn {
+      display:inline-flex; align-items:center; gap:8px;
+      border:1px dashed rgba(169,179,199,0.6);
+      padding:8px 10px; border-radius:12px;
+      background: rgba(11,16,32,0.35);
+      cursor:pointer;
+      user-select:none;
+      font-size:12px;
+      color:#d8e2ff;
+    }
+    .fileBtn:hover { border-color:#8ab4ff; }
+    @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+  
+    /* Floating per-field font menu */
+    #fontMenu {
+      position: fixed;
+      z-index: 9999;
+      display: none;
+      background: rgba(12,16,28,0.95);
+      border: 1px solid rgba(36,48,74,0.95);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px);
+      min-width: 220px;
+    }
+    #fontMenu .fmRow { display:flex; gap:8px; align-items:center; }
+    #fontMenu label { font-size:12px; color: rgba(169,179,199,0.95); white-space:nowrap; }
+    #fontMenu select {
+      flex:1;
+      border-radius: 10px;
+      border: 1px solid rgba(36,48,74,0.95);
+      background: #0b1020;
+      color: #e8edf7;
+      padding: 8px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    #fontMenu button {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid rgba(36,48,74,0.95);
+      background:#0b1020;
+      color:#e8edf7;
+      cursor:pointer;
+      width:auto;
+    }
+    #fontMenu button:hover { border-color:#3a4b73; }
+    #fontMenu .fmHint { margin-top:8px; font-size:12px; color: rgba(169,179,199,0.85); }
+
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Moodboard Script Bundle Editor <span class="meta">— v7.5 (MM:SS + per-field font menu, apply on release)</span></h1>
+    <div class="meta" id="statusLine">Loaded.</div>
+  </div>
+  <div class="row">
+    <span class="pill good">✅ Import JSON file</span>
+    <span class="pill good">✅ Export JSON</span>
+    <span class="pill good">✅ Export HTML (Google Docs table)</span>
+    <span class="pill good">✅ Beat time MM:SS</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>1) Load / Paste / Import JSON Bundle</h2>
+    <div class="body">
+      <div class="row" style="justify-content:space-between;">
+        <label class="fileBtn" for="fileInput">📄 Import JSON from disk</label>
+        <input id="fileInput" type="file" accept=".json,application/json" style="display:none;" />
+        <button id="loadBtn">Load into Editor</button>
+      </div>
+      <textarea id="jsonInput" spellcheck="false" style="margin-top:10px;"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button id="exportJsonBtn">Export JSON</button>
+        <button id="exportHtmlBtn">Export HTML (Docs table)</button>
+        <button id="exportEditorHtmlBtn">Export HTML (Standalone editor)</button>
+        <button id="resetBtn">Reset to Embedded Sample</button>
+      </div>
+      <p class="hint">
+        • Beat time fields are edited as <b>MM:SS</b> (you can also paste HH:MM:SS and it will convert).<br>
+        • JSON exports include both <span class="mono">start_time/end_time</span> and <span class="mono">start_time_sec/end_time_sec</span> for compatibility.
+      </p>
+    </div>
+  </div>
+
+  <div class="panel" id="mainPanel">
+    <h2>2) Edit</h2>
+
+    <div class="section">
+      <div class="twoCol">
+        <div class="box">
+          <h4>Source</h4>
+          <div class="small">Maps to <span class="mono">source.*</span></div>
+          <div style="margin-top:10px; display:grid; gap:8px;">
+            <input id="srcTitle" placeholder="Title" />
+            <input id="srcUrl" placeholder="YouTube URL" />
+            <div class="twoCol">
+              <input id="srcChannel" placeholder="Channel" />
+              <input id="srcLang" placeholder="Language (e.g., en/zh)" />
+            </div>
+            <div class="twoCol">
+              <input id="srcType" placeholder="Type (e.g., youtube)" />
+              <input id="srcTranscript" placeholder="Transcript source" />
+            </div>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Summary</h4>
+          <div class="small">Maps to <span class="mono">summary.one_liner</span></div>
+          <textarea id="oneLiner" style="min-height:120px;" placeholder="One-liner summary"></textarea>
+          <div class="hr"></div>
+          <div class="small">Script style target (<span class="mono">script.style_target</span>)</div>
+          <input id="styleTarget" placeholder="e.g., news_explainer / Johnny Harris style" style="margin-top:8px;" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="twoCol">
+        <div class="box">
+          <h4>Bullets</h4>
+          <div id="bulletsList"></div>
+          <div class="row" style="margin-top:8px;">
+            <button id="addBulletBtn" class="iconBtn">+ Add bullet</button>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Key takeaways</h4>
+          <div id="takeawaysList"></div>
+          <div class="row" style="margin-top:8px;">
+            <button id="addTakeawayBtn" class="iconBtn">+ Add takeaway</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="twoCol">
+        <div class="box">
+          <h4>Beats</h4>
+          <div class="small">Edits <span class="mono">beats[]</span> and syncs cards & script.</div>
+          <div class="row" style="margin-top:10px;">
+            <button id="addBeatBtn">+ Add beat</button>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Board layout</h4>
+          <div class="small">Nodes keep <span class="mono">x/y</span> and sync <span class="mono">meta.start_time/end_time</span>.</div>
+          <div class="hr"></div>
+          <div class="small">Tip: All time in UI is MM:SS.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 style="font-size:13px; color:#cfe0ff; margin:0;">Beat Cards (Editable)</h2>
+      <div class="small" style="margin-top:6px;">Card title/body/tags sync to <span class="mono">board.nodes</span>.</div>
+    </div>
+
+    <div class="grid" id="cardsGrid"></div>
+
+    <div class="section">
+      <h2 style="font-size:13px; color:#cfe0ff; margin:0;">Script (Editable)</h2>
+      <div class="small" style="margin-top:6px;">Edits map to <span class="mono">script.narration[]</span> by <span class="mono">beat_id</span>.</div>
+      <div id="scriptGrid" class="grid" style="padding-top:12px;"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const EMBEDDED_DATA = {"schema_version": "moodboard-script-v1", "source": {"type": "youtube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw", "title": "Johnny Harris — Taiwan, Strategic Ambiguity & 75 Years of Deterrence (based on user transcript)", "channel": "Johnny Harris", "language": "en", "transcript_source": "user_pasted_transcript", "generated_at": "2025-12-31T08:38:21"}, "summary": {"one_liner": "这支视频用“时间线+地图叙事”解释台湾为何成为美中博弈的核心：从国共内战、韩战带来的美国介入，到美中建交与《台湾关系法》的战略模糊，再到民主化与半导体‘护盾’，最后回到今日的威慑与不确定性。", "bullets": ["1949：国民政府撤退到台湾；两岸都宣称代表中国，内战未终结。", "1950：韩战爆发，美国改变防御边界，派第七舰队“防止攻击”，并提出“台湾地位未定”的说法。", "1950s：台海危机与核升级风险；美苏对峙，双方在边缘试探，长期炮击形成“仪式化紧张”。", "1960s：美在台部署核武；中苏关系破裂为美国提供“打中国牌”的机会。", "1971-1979：联合国席位更替；尼克松/基辛格推动对华接触，卡特正式承认PRC并撤出驻台条约与军队。", "但美国从未公开承认“台湾属于中国”，以战略模糊维持平衡；国会以《台湾关系法》继续对台军售与保留介入能力。", "1996：台湾首次总统直选引发导弹危机；美派航母战斗群展示决心。", "2000s-至今：台湾以半导体制造成为关键节点；中国以反分裂法与军演施压，美中关系恶化让模糊更脆弱。"], "key_takeaways": ["“台湾地位未定/战略模糊”是美国为同时约束台独与避免激怒北京而设计的政策工具。", "每一次大国关系转折（韩战、中苏分裂、冷战结束、美中科技战）都会重写台湾的战略价值。", "台湾通过民主化与半导体产业把自身绑定进全球供应链，从而提高外部保护激励，但也让风险集中。"]}, "beats": [{"id": "beat_01", "name": "Hook：一条海峡，75年拉扯", "start_time_sec": 0, "end_time_sec": 40, "goal": "快速建立时空与悬念：台湾为何重要", "beat_summary": "用国共内战结尾的“撤退到岛上”做开场，把观众带进‘内战未结束’的核心前提。", "notable_lines": ["Mao's fighters can't go any further.", "Both sides still claim to be the rightful government of China."], "retention_tactics": ["cold_open", "curiosity_gap", "map_hook"], "assets": {"broll": ["历史影像：撤离/码头/军舰", "海峡航拍/地图推拉"], "graphics": ["地图动画：大陆→台湾撤退路线", "标题卡：75 YEARS OF AMBIGUITY"], "onscreen_text": ["台湾：内战的终点？"]}, "start_time": "00:00", "end_time": "00:40"}, {"id": "beat_02", "name": "背景：台湾的战略位置与“谁的岛”", "start_time_sec": 40, "end_time_sec": 125, "goal": "解释台湾为何被争夺（地缘+历史）", "beat_summary": "讲台湾地理位置与战后主权“未彻底结算”的叙事空间。", "notable_lines": ["Ilha Formosa, or beautiful island.", "They technically haven't worked out their sovereignty in any official treaty yet."], "retention_tactics": ["context_drop", "geo_explain"], "assets": {"broll": ["港口/航道/贸易地图", "二战结束影像"], "graphics": ["海上通道示意：第一岛链雏形", "时间线：1895-1945-1949"], "onscreen_text": ["地理=命运"]}, "start_time": "00:40", "end_time": "02:05"}, {"id": "beat_03", "name": "美国的‘防御边界’与突然的U-turn", "start_time_sec": 125, "end_time_sec": 345, "goal": "把关键因果讲清：韩战如何把美国拉进来", "beat_summary": "杜鲁门防御线把台湾排除；韩战爆发后跨线介入并派舰队到台湾，提出“地位未定”。", "notable_lines": ["anything outside the zone is outside of America's defense commitments", "ordered a huge naval fleet to Taiwan to quote, \"Prevent any attack.\""], "retention_tactics": ["turning_point", "stakes", "map_reveal"], "assets": {"broll": ["新闻片：韩战/登陆", "舰队航行镜头"], "graphics": ["地图：防御线→被跨越", "引用字幕：Prevent any attack"], "onscreen_text": ["一个战争，改变台湾命运"]}, "start_time": "02:05", "end_time": "05:45"}, {"id": "beat_04", "name": "台海危机：差点打到核战争", "start_time_sec": 345, "end_time_sec": 560, "goal": "提升张力：核威慑与边缘试探", "beat_summary": "炮击引发核预案；赫鲁晓夫电报警告核三战风险；紧张被制度化。", "notable_lines": ["US military planners draw up plans to drop nukes on the PRC.", "which will lead to World War III, this time with nukes."], "retention_tactics": ["near_miss", "tension_curve", "archival_drama"], "assets": {"broll": ["炮击/警报/舰队编队", "冷战档案风格镜头"], "graphics": ["升级阶梯：炮击→航母→核预案", "电报码字幕（Khrushchev）"], "onscreen_text": ["差点核战"]}, "start_time": "05:45", "end_time": "09:20"}, {"id": "beat_05", "name": "Sponsor break（结构节点）", "start_time_sec": 560, "end_time_sec": 660, "goal": "保持结构忠实：标注广告段落，方便剪辑/替换", "beat_summary": "赞助口播节点：可替换为你的赞助或删掉。", "notable_lines": ["Thank you NordVPN for sponsoring today's video."], "retention_tactics": ["reset"], "assets": {"broll": ["可替换：品牌画面/动画"], "graphics": ["Sponsor lower-third"], "onscreen_text": ["赞助商"]}, "start_time": "09:20", "end_time": "11:00"}, {"id": "beat_06", "name": "中苏分裂：美国开始‘打中国牌’", "start_time_sec": 660, "end_time_sec": 780, "goal": "引入第二个大转折：敌人的敌人", "beat_summary": "中苏分裂让美国看到离间机会，为后续密谈铺路。", "notable_lines": ["These two communist empires start to diverge.", "What if they could divide them even further?"], "retention_tactics": ["reframe", "geopolitics_chess"], "assets": {"broll": ["边境冲突/旧照片", "地图：苏中边境"], "graphics": ["关系图：USSR-PRC裂解"], "onscreen_text": ["联盟破裂"]}, "start_time": "11:00", "end_time": "13:00"}, {"id": "beat_07", "name": "基辛格密访：台湾是‘crux’", "start_time_sec": 780, "end_time_sec": 980, "goal": "把‘一中’与模糊策略的来源讲透", "beat_summary": "基辛格秘密入京；周恩来要求承认‘一中’；美方私下让步但留模糊空间。", "notable_lines": ["\"This is the crux. Nothing can happen unless we agree to that.\"", "\"As a student of history... the political evolution...\""], "retention_tactics": ["secret_meeting", "quote_magnet", "tension_in_dialogue"], "assets": {"broll": ["密室谈判感重现/档案照片", "飞机/跑道夜景"], "graphics": ["对话字幕高亮：crux / undetermined"], "onscreen_text": ["关键：台湾"]}, "start_time": "13:00", "end_time": "16:20"}, {"id": "beat_08", "name": "建交与‘外交孤儿’：美国的两套话", "start_time_sec": 980, "end_time_sec": 1230, "goal": "解释‘承认PRC’与‘不承认台湾属于PRC’如何并存", "beat_summary": "1971-79外交转向：承认PRC、与台湾断交；但美方仍不公开承认‘台湾属于中国’。", "notable_lines": ["Taiwan gets kicked out.", "the US never publicly acknowledges... that Taiwan is a part of China."], "retention_tactics": ["policy_paradox", "world_stage"], "assets": {"broll": ["联合国画面/新闻片", "使馆牌匾变更"], "graphics": ["两条线：承认PRC vs 模糊台湾地位"], "onscreen_text": ["一中政策≠一中原则"]}, "start_time": "16:20", "end_time": "20:30"}, {"id": "beat_09", "name": "《台湾关系法》：战略模糊正式写进机制", "start_time_sec": 1230, "end_time_sec": 1350, "goal": "把核心概念落地：为何‘不说清楚’反而能稳住局面", "beat_summary": "对台军售与保留介入能力，但不保证出兵；用模糊同时约束台北与北京。", "notable_lines": ["the US is required to sell weapons to Taiwan", "They stopped short of saying that they actually would come to their rescue."], "retention_tactics": ["definition", "why_it_matters"], "assets": {"broll": ["国会镜头/文件翻页", "军售画面（泛化）"], "graphics": ["模糊策略三角：台北-北京-华盛顿"], "onscreen_text": ["Strategic Ambiguity"]}, "start_time": "20:30", "end_time": "22:30"}, {"id": "beat_10", "name": "1996危机：民主化触发军演，航母回应", "start_time_sec": 1350, "end_time_sec": 1445, "goal": "用一场危机证明‘威慑’仍在运作", "beat_summary": "导弹危机与航母回应；选举照常举行，高投票率强化民主象征。", "notable_lines": ["the US sends two aircraft carrier battle groups", "Taiwanese voters turn out... 76%"], "retention_tactics": ["crisis_scene", "payoff", "democracy_symbol"], "assets": {"broll": ["投票站/选举镜头", "航母编队"], "graphics": ["地图：导弹落点→航母位置"], "onscreen_text": ["1996：一次公开的测试"]}, "start_time": "22:30", "end_time": "24:05"}, {"id": "beat_11", "name": "半导体护盾：把命运写进供应链", "start_time_sec": 1445, "end_time_sec": 1665, "goal": "解释现代台湾为何更‘不可丢’", "beat_summary": "台湾成为先进芯片制造关键节点，提高外部保护激励。", "notable_lines": ["Taiwan now manufactures 90% of the most advanced microchips."], "retention_tactics": ["modern_hook", "economic_leverage"], "assets": {"broll": ["晶圆厂/芯片特写/机械臂"], "graphics": ["供应链地图：设计(US)→制造(TW)→终端(全球)"], "onscreen_text": ["芯片=安全筹码？"]}, "start_time": "24:05", "end_time": "27:45"}, {"id": "beat_12", "name": "当代：军演、反分裂法与更脆弱的平衡", "start_time_sec": 1665, "end_time_sec": 1775, "goal": "回到今天：为何模糊更危险也更必要", "beat_summary": "反分裂法与军演；美中关系恶化；台湾身份认同变化；模糊维稳但更脆弱。", "notable_lines": ["They practice invasion drills.", "Only around 12%... favors any kind of reunification."], "retention_tactics": ["present_day", "tension_ramp"], "assets": {"broll": ["军机/军舰远景（泛化）", "街头民意镜头（泛化）"], "graphics": ["时间线：2005反分裂法→2012 Xi→近年军演"], "onscreen_text": ["模糊：稳定还是悬崖？"]}, "start_time": "27:45", "end_time": "29:35"}, {"id": "beat_13", "name": "结尾：模糊与威慑，是心理战", "start_time_sec": 1775, "end_time_sec": 1805, "goal": "收束主题：台湾为何一直处于中心", "beat_summary": "用‘都在猜’收口：模糊维持和平，也让未来不可预测。", "notable_lines": ["wielding the psychological tools of ambiguity and deterrence"], "retention_tactics": ["thesis_return", "echo_close"], "assets": {"broll": ["海峡夜景/浪声", "地图慢慢拉远"], "graphics": ["关键词：Ambiguity / Deterrence"], "onscreen_text": ["猜测，维持和平"]}, "start_time": "29:35", "end_time": "30:05"}], "script": {"style_target": "Johnny Harris 式地图解释（中文改写）", "narration": [{"beat_id": "beat_01", "vo": "想理解台湾为什么会变成今天这个世界最危险的热点之一，你得从一场“没有真正结束的内战”开始。1949年，败退的中华民国政府带着军队与追随者跨过这条海峡，退到台湾。大陆上的新政权说：这只是最后一步；岛上的政府说：我们才代表中国。于是，两边都宣称自己才是“唯一合法的中国”。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_02", "vo": "台湾之所以这么难被忽略，并不只是政治。它坐落在亚洲海上航道的心脏：贸易、补给、军事投送，都绕不开这里。历史上它被多方争夺；二战后从日本殖民地回到中国治下，但主权在一些法律文件里并没有被彻底“结算”。这给了后来大国一种操作空间：可以把台湾当成一张“尚未盖章”的牌。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_03", "vo": "美国最初并不想把这张牌握在手里。杜鲁门政府甚至在地图上画过一条防御边界：边界之外，不在美国防务承诺里——台湾也在外面。直到1950年韩战爆发，美国突然认为这像是一次区域性的“协同推进”。于是华盛顿跨过自己画的线，派兵去韩国，同时派出第七舰队到台湾海峡，宣布要“防止任何攻击”。为了给这次U-turn找理由，美国抛出一句影响至今的话：台湾的地位，技术上“尚未确定”。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_04", "vo": "接下来是冷战最危险的部分：核。50年代的台海炮火让美国军方一度认真评估对中国大陆进行核打击方案，甚至估算百万级伤亡。而莫斯科那边发来电报警告：你们如果动手，这可能升级成核第三次世界大战。最后双方都踩刹车，但紧张没有消失——它变成一种被制度化的对峙。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_05", "vo": "（结构节点）这里原视频进入赞助口播。你的版本可以替换成自家赞助、会员口播，或直接删掉，用一句“回到地图”把观众拉回主线。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_06", "vo": "60年代，局势又变了：中苏从盟友走向对手。边境冲突与核设施威胁，让这段同盟迅速碎裂。美国在旁边看得很清楚：如果能把中国从苏联阵营里拉出来，冷战棋局就会被改写。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_07", "vo": "这就是尼克松与基辛格的“打中国牌”。基辛格通过巴基斯坦当中间人秘密入京，和周恩来谈判。而台湾几乎立刻成了核心议题。中方的立场很直白：先承认只有一个中国，台湾是中国的一部分——这是“关键中的关键”。美方在私下语境里愿意让步，但又用含糊的外交语言保留空间。台湾在这一刻像被放在谈判桌的边缘：不是主角，却决定交易能不能成立。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_08", "vo": "70年代的转折快得惊人：1971年中华人民共和国进入联合国，台湾被迫退出；1979年卡特政府正式承认北京，同时与台北断交、撤销防卫条约、撤走军队。台湾从核心盟友变成“外交孤儿”。但注意——即便关系再热，美国也始终没有公开说出那句：台湾属于中国。它只承认“北京这样认为”。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_09", "vo": "为什么要这样绕？因为战略模糊是一种设计。国会随后通过《台湾关系法》：美国不承认台湾是国家，但会持续支持台湾；要对台军售，帮助其自我防卫；同时保留介入能力。但它刻意不写下“我们一定出兵”。模糊让三方都被约束：台湾不敢轻易宣布独立；北京不能确定美国会不会介入；华盛顿则保留最大弹性。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_10", "vo": "1996年，这套模糊机制经历了一次公开压力测试。台湾首次总统直选；北京以导弹试射与军演示警；美国派两支航母战斗群到附近海域。最终选举照常举行，高投票率让台湾民主化成为一个象征：在威胁之下仍继续前进。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_11", "vo": "进入21世纪，台湾找到了一种新的“不可替代性”——半导体。台湾成为先进制程的关键制造中心。对美国与全球产业来说，这不只是商业利润，更是国家安全与军事实力的底层材料。当台湾变成供应链的心脏，它也把自己的安全绑定进了世界经济的神经系统。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_12", "vo": "但风险也随之上升：反分裂法、军演、封锁演练不断；美中关系因科技、贸易与制裁全面恶化。与此同时，台湾身份认同变化让统一的政治空间更小。旧平衡仍靠“战略模糊”支撑，但变量越多，它就越脆弱。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}, {"beat_id": "beat_13", "vo": "台湾的故事，归根结底是一种心理战：用不确定性制造威慑。所有人都在猜——美国会不会来？北京会不会动？台北会不会越线？模糊让和平得以延续，也让未来永远带着悬念。", "notes": "地图叙事建议：每10–15秒给观众一个地理锚点（海峡/岛链/航母位置/导弹落点/供应链路径）。"}]}, "board": {"nodes": [{"id": "node_beat_01", "type": "beat_card", "x": 80, "y": 120, "title": "Hook：一条海峡，75年拉扯", "body_md": "**目标：** 快速建立时空与悬念：台湾为何重要\n**概要：** 用国共内战结尾的“撤退到岛上”做开场，把观众带进‘内战未结束’的核心前提。\n\n**金句/要点：**\n- Mao's fighters can't go any further.\n- Both sides still claim to be the rightful government of China.\n\n**B-roll：**\n- 历史影像：撤离/码头/军舰\n- 海峡航拍/地图推拉\n\n**GFX：**\n- 地图动画：大陆→台湾撤退路线\n- 标题卡：75 YEARS OF AMBIGUITY\n\n**On-screen：**\n- 台湾：内战的终点？", "tags": ["cold_open", "curiosity_gap", "map_hook"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_01", "start_time_sec": 0, "end_time_sec": 40, "start_time": "00:00", "end_time": "00:40"}}, {"id": "node_beat_02", "type": "beat_card", "x": 420, "y": 120, "title": "背景：台湾的战略位置与“谁的岛”", "body_md": "**目标：** 解释台湾为何被争夺（地缘+历史）\n**概要：** 讲台湾地理位置与战后主权“未彻底结算”的叙事空间。\n\n**金句/要点：**\n- Ilha Formosa, or beautiful island.\n- They technically haven't worked out their sovereignty in any official treaty yet.\n\n**B-roll：**\n- 港口/航道/贸易地图\n- 二战结束影像\n\n**GFX：**\n- 海上通道示意：第一岛链雏形\n- 时间线：1895-1945-1949\n\n**On-screen：**\n- 地理=命运", "tags": ["context_drop", "geo_explain"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_02", "start_time_sec": 40, "end_time_sec": 125, "start_time": "00:40", "end_time": "02:05"}}, {"id": "node_beat_03", "type": "beat_card", "x": 760, "y": 120, "title": "美国的‘防御边界’与突然的U-turn", "body_md": "**目标：** 把关键因果讲清：韩战如何把美国拉进来\n**概要：** 杜鲁门防御线把台湾排除；韩战爆发后跨线介入并派舰队到台湾，提出“地位未定”。\n\n**金句/要点：**\n- anything outside the zone is outside of America's defense commitments\n- ordered a huge naval fleet to Taiwan to quote, \"Prevent any attack.\"\n\n**B-roll：**\n- 新闻片：韩战/登陆\n- 舰队航行镜头\n\n**GFX：**\n- 地图：防御线→被跨越\n- 引用字幕：Prevent any attack\n\n**On-screen：**\n- 一个战争，改变台湾命运", "tags": ["turning_point", "stakes", "map_reveal"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_03", "start_time_sec": 125, "end_time_sec": 345, "start_time": "02:05", "end_time": "05:45"}}, {"id": "node_beat_04", "type": "beat_card", "x": 1100, "y": 120, "title": "台海危机：差点打到核战争", "body_md": "**目标：** 提升张力：核威慑与边缘试探\n**概要：** 炮击引发核预案；赫鲁晓夫电报警告核三战风险；紧张被制度化。\n\n**金句/要点：**\n- US military planners draw up plans to drop nukes on the PRC.\n- which will lead to World War III, this time with nukes.\n\n**B-roll：**\n- 炮击/警报/舰队编队\n- 冷战档案风格镜头\n\n**GFX：**\n- 升级阶梯：炮击→航母→核预案\n- 电报码字幕（Khrushchev）\n\n**On-screen：**\n- 差点核战", "tags": ["near_miss", "tension_curve", "archival_drama"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_04", "start_time_sec": 345, "end_time_sec": 560, "start_time": "05:45", "end_time": "09:20"}}, {"id": "node_beat_05", "type": "beat_card", "x": 1440, "y": 120, "title": "Sponsor break（结构节点）", "body_md": "**目标：** 保持结构忠实：标注广告段落，方便剪辑/替换\n**概要：** 赞助口播节点：可替换为你的赞助或删掉。\n\n**金句/要点：**\n- Thank you NordVPN for sponsoring today's video.\n\n**B-roll：**\n- 可替换：品牌画面/动画\n\n**GFX：**\n- Sponsor lower-third\n\n**On-screen：**\n- 赞助商", "tags": ["reset"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_05", "start_time_sec": 560, "end_time_sec": 660, "start_time": "09:20", "end_time": "11:00"}}, {"id": "node_beat_06", "type": "beat_card", "x": 1780, "y": 120, "title": "中苏分裂：美国开始‘打中国牌’", "body_md": "**目标：** 引入第二个大转折：敌人的敌人\n**概要：** 中苏分裂让美国看到离间机会，为后续密谈铺路。\n\n**金句/要点：**\n- These two communist empires start to diverge.\n- What if they could divide them even further?\n\n**B-roll：**\n- 边境冲突/旧照片\n- 地图：苏中边境\n\n**GFX：**\n- 关系图：USSR-PRC裂解\n\n**On-screen：**\n- 联盟破裂", "tags": ["reframe", "geopolitics_chess"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_06", "start_time_sec": 660, "end_time_sec": 780, "start_time": "11:00", "end_time": "13:00"}}, {"id": "node_beat_07", "type": "beat_card", "x": 2120, "y": 120, "title": "基辛格密访：台湾是‘crux’", "body_md": "**目标：** 把‘一中’与模糊策略的来源讲透\n**概要：** 基辛格秘密入京；周恩来要求承认‘一中’；美方私下让步但留模糊空间。\n\n**金句/要点：**\n- \"This is the crux. Nothing can happen unless we agree to that.\"\n- \"As a student of history... the political evolution...\"\n\n**B-roll：**\n- 密室谈判感重现/档案照片\n- 飞机/跑道夜景\n\n**GFX：**\n- 对话字幕高亮：crux / undetermined\n\n**On-screen：**\n- 关键：台湾", "tags": ["secret_meeting", "quote_magnet", "tension_in_dialogue"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_07", "start_time_sec": 780, "end_time_sec": 980, "start_time": "13:00", "end_time": "16:20"}}, {"id": "node_beat_08", "type": "beat_card", "x": 2460, "y": 120, "title": "建交与‘外交孤儿’：美国的两套话", "body_md": "**目标：** 解释‘承认PRC’与‘不承认台湾属于PRC’如何并存\n**概要：** 1971-79外交转向：承认PRC、与台湾断交；但美方仍不公开承认‘台湾属于中国’。\n\n**金句/要点：**\n- Taiwan gets kicked out.\n- the US never publicly acknowledges... that Taiwan is a part of China.\n\n**B-roll：**\n- 联合国画面/新闻片\n- 使馆牌匾变更\n\n**GFX：**\n- 两条线：承认PRC vs 模糊台湾地位\n\n**On-screen：**\n- 一中政策≠一中原则", "tags": ["policy_paradox", "world_stage"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_08", "start_time_sec": 980, "end_time_sec": 1230, "start_time": "16:20", "end_time": "20:30"}}, {"id": "node_beat_09", "type": "beat_card", "x": 2800, "y": 120, "title": "《台湾关系法》：战略模糊正式写进机制", "body_md": "**目标：** 把核心概念落地：为何‘不说清楚’反而能稳住局面\n**概要：** 对台军售与保留介入能力，但不保证出兵；用模糊同时约束台北与北京。\n\n**金句/要点：**\n- the US is required to sell weapons to Taiwan\n- They stopped short of saying that they actually would come to their rescue.\n\n**B-roll：**\n- 国会镜头/文件翻页\n- 军售画面（泛化）\n\n**GFX：**\n- 模糊策略三角：台北-北京-华盛顿\n\n**On-screen：**\n- Strategic Ambiguity", "tags": ["definition", "why_it_matters"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_09", "start_time_sec": 1230, "end_time_sec": 1350, "start_time": "20:30", "end_time": "22:30"}}, {"id": "node_beat_10", "type": "beat_card", "x": 3140, "y": 120, "title": "1996危机：民主化触发军演，航母回应", "body_md": "**目标：** 用一场危机证明‘威慑’仍在运作\n**概要：** 导弹危机与航母回应；选举照常举行，高投票率强化民主象征。\n\n**金句/要点：**\n- the US sends two aircraft carrier battle groups\n- Taiwanese voters turn out... 76%\n\n**B-roll：**\n- 投票站/选举镜头\n- 航母编队\n\n**GFX：**\n- 地图：导弹落点→航母位置\n\n**On-screen：**\n- 1996：一次公开的测试", "tags": ["crisis_scene", "payoff", "democracy_symbol"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_10", "start_time_sec": 1350, "end_time_sec": 1445, "start_time": "22:30", "end_time": "24:05"}}, {"id": "node_beat_11", "type": "beat_card", "x": 3480, "y": 120, "title": "半导体护盾：把命运写进供应链", "body_md": "**目标：** 解释现代台湾为何更‘不可丢’\n**概要：** 台湾成为先进芯片制造关键节点，提高外部保护激励。\n\n**金句/要点：**\n- Taiwan now manufactures 90% of the most advanced microchips.\n\n**B-roll：**\n- 晶圆厂/芯片特写/机械臂\n\n**GFX：**\n- 供应链地图：设计(US)→制造(TW)→终端(全球)\n\n**On-screen：**\n- 芯片=安全筹码？", "tags": ["modern_hook", "economic_leverage"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_11", "start_time_sec": 1445, "end_time_sec": 1665, "start_time": "24:05", "end_time": "27:45"}}, {"id": "node_beat_12", "type": "beat_card", "x": 3820, "y": 120, "title": "当代：军演、反分裂法与更脆弱的平衡", "body_md": "**目标：** 回到今天：为何模糊更危险也更必要\n**概要：** 反分裂法与军演；美中关系恶化；台湾身份认同变化；模糊维稳但更脆弱。\n\n**金句/要点：**\n- They practice invasion drills.\n- Only around 12%... favors any kind of reunification.\n\n**B-roll：**\n- 军机/军舰远景（泛化）\n- 街头民意镜头（泛化）\n\n**GFX：**\n- 时间线：2005反分裂法→2012 Xi→近年军演\n\n**On-screen：**\n- 模糊：稳定还是悬崖？", "tags": ["present_day", "tension_ramp"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_12", "start_time_sec": 1665, "end_time_sec": 1775, "start_time": "27:45", "end_time": "29:35"}}, {"id": "node_beat_13", "type": "beat_card", "x": 4160, "y": 120, "title": "结尾：模糊与威慑，是心理战", "body_md": "**目标：** 收束主题：台湾为何一直处于中心\n**概要：** 用‘都在猜’收口：模糊维持和平，也让未来不可预测。\n\n**金句/要点：**\n- wielding the psychological tools of ambiguity and deterrence\n\n**B-roll：**\n- 海峡夜景/浪声\n- 地图慢慢拉远\n\n**GFX：**\n- 关键词：Ambiguity / Deterrence\n\n**On-screen：**\n- 猜测，维持和平", "tags": ["thesis_return", "echo_close"], "links": [{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x-XdOaZPhBw"}], "meta": {"beat_id": "beat_13", "start_time_sec": 1775, "end_time_sec": 1805, "start_time": "29:35", "end_time": "30:05"}}], "edges": [{"from": "node_beat_01", "to": "node_beat_02", "label": "next"}, {"from": "node_beat_02", "to": "node_beat_03", "label": "next"}, {"from": "node_beat_03", "to": "node_beat_04", "label": "next"}, {"from": "node_beat_04", "to": "node_beat_05", "label": "next"}, {"from": "node_beat_05", "to": "node_beat_06", "label": "next"}, {"from": "node_beat_06", "to": "node_beat_07", "label": "next"}, {"from": "node_beat_07", "to": "node_beat_08", "label": "next"}, {"from": "node_beat_08", "to": "node_beat_09", "label": "next"}, {"from": "node_beat_09", "to": "node_beat_10", "label": "next"}, {"from": "node_beat_10", "to": "node_beat_11", "label": "next"}, {"from": "node_beat_11", "to": "node_beat_12", "label": "next"}, {"from": "node_beat_12", "to": "node_beat_13", "label": "next"}]}};
+let data = structuredClone(EMBEDDED_DATA);
+
+function setStatus(msg) {
+  document.getElementById("statusLine").textContent = msg;
+}
+
+function safeParse(text) {
+  try { return [JSON.parse(text), null]; } catch(e){ return [null, e]; }
+}
+
+function download(filename, mime, text) {
+  const a = document.createElement('a');
+  a.setAttribute('href', `data:${mime};charset=utf-8,` + encodeURIComponent(text));
+  a.setAttribute('download', filename);
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function esc(s) {
+  return (s ?? "").toString()
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+// --- Per-field floating font menu (no global toggle) ---
+const FONT_MIN = 18;
+const FONT_MAX = 150;
+
+let fontPrefs = {};
+let activeFontTarget = null;
+let hideFontMenuTimer = null;
+
+function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+
+function loadFontPrefs() {
+  try {
+    const raw = localStorage.getItem('mb_editor_fieldFontPrefs');
+    if(raw) fontPrefs = JSON.parse(raw) || {};
+  } catch(e) { fontPrefs = {}; }
+}
+function saveFontPrefs() {
+  try { localStorage.setItem('mb_editor_fieldFontPrefs', JSON.stringify(fontPrefs)); } catch(e) {}
+}
+
+function getFieldKey(el) {
+  if(!el) return null;
+  // Prefer explicit stable identifiers
+  const id = el.id;
+  if(id) return "id:" + id;
+
+  const beatId = el.getAttribute("data-beat") || "";
+  const bind = el.getAttribute("data-bind") || "";
+  const kind = el.getAttribute("data-kind") || "";
+  const idx = el.getAttribute("data-idx") || "";
+
+  if(bind) return `bind:${bind}|beat:${beatId}`;
+  if(kind) return `kind:${kind}|idx:${idx}`;
+  // fallback to name+placeholder (best-effort)
+  return `tag:${el.tagName}|ph:${(el.getAttribute("placeholder")||"").slice(0,24)}`;
+}
+
+function getCurrentFontPx(el) {
+  const v = (el.style && el.style.fontSize) ? el.style.fontSize.trim() : "";
+  if(v && v.endsWith("px")) {
+    const n = Number(v.replace("px",""));
+    if(Number.isFinite(n)) return n;
+  }
+  const cs = window.getComputedStyle(el);
+  const n = Number((cs.fontSize||"").replace("px",""));
+  return Number.isFinite(n) ? n : 18;
+}
+
+function applyFontToElement(el, px) {
+  const v = clamp(Number(px), FONT_MIN, FONT_MAX);
+  if(!Number.isFinite(v)) return;
+  el.style.fontSize = v + "px";
+  const key = getFieldKey(el);
+  if(key) {
+    fontPrefs[key] = v;
+    saveFontPrefs();
+  }
+}
+
+function applyFontPrefsToDOM() {
+  const fields = document.querySelectorAll("input, textarea");
+  fields.forEach(el => {
+    // Skip range/file types if any appear
+    if(el.tagName === "INPUT") {
+      const t = (el.getAttribute("type") || "").toLowerCase();
+      if(t === "file" || t === "range" || t === "checkbox" || t === "radio") return;
+    }
+    const key = getFieldKey(el);
+    const pref = key ? fontPrefs[key] : null;
+    if(pref) el.style.fontSize = clamp(Number(pref), FONT_MIN, FONT_MAX) + "px";
+    else el.style.fontSize = ""; // fallback to CSS default (--contentFontSize=18px)
+  });
+}
+
+function positionFontMenuNear(el) {
+  const menu = document.getElementById("fontMenu");
+  if(!menu) return;
+  const rect = el.getBoundingClientRect();
+  const pad = 10;
+  const menuRect = menu.getBoundingClientRect();
+  let x = rect.left;
+  let y = rect.top - (menuRect.height || 60) - 8;
+
+  // If not enough space above, place below
+  if(y < pad) y = rect.bottom + 8;
+
+  // Clamp to viewport
+  const maxX = window.innerWidth - (menuRect.width || 240) - pad;
+  x = clamp(x, pad, maxX);
+  const maxY = window.innerHeight - (menuRect.height || 60) - pad;
+  y = clamp(y, pad, maxY);
+
+  menu.style.left = Math.round(x) + "px";
+  menu.style.top = Math.round(y) + "px";
+}
+
+function showFontMenuFor(el) {
+  const menu = document.getElementById("fontMenu");
+  const sel = document.getElementById("fmSelect");
+  const val = document.getElementById("contentFontValue"); // may not exist; ignore
+  if(!menu || !sel) return;
+
+  activeFontTarget = el;
+  clearTimeout(hideFontMenuTimer);
+
+  // Populate select once
+  if(sel.options.length === 0) {
+    for(let s = FONT_MIN; s <= FONT_MAX; s += 1) {
+      const opt = document.createElement("option");
+      opt.value = String(s);
+      opt.textContent = s + "px";
+      sel.appendChild(opt);
+    }
+  }
+
+  // Set select to current
+  const currentPx = clamp(getCurrentFontPx(el), FONT_MIN, FONT_MAX);
+  sel.value = String(currentPx);
+
+  menu.style.display = "block";
+  // compute size after display
+  positionFontMenuNear(el);
+}
+
+function hideFontMenuSoon() {
+  clearTimeout(hideFontMenuTimer);
+  hideFontMenuTimer = setTimeout(() => {
+    const menu = document.getElementById("fontMenu");
+    if(menu) menu.style.display = "none";
+    activeFontTarget = null;
+  }, 150);
+}
+
+function isEditableField(el) {
+  if(!el) return false;
+  const tag = el.tagName;
+  if(tag !== "INPUT" && tag !== "TEXTAREA") return false;
+  if(tag === "INPUT") {
+    const t = (el.getAttribute("type") || "").toLowerCase();
+    if(t && t !== "text" && t !== "search" && t !== "url" && t !== "email" && t !== "number" && t !== "password") return false;
+  }
+  return true;
+}
+
+// Focus handler (capture): show menu when user clicks into a field
+document.addEventListener("focusin", (e) => {
+  const el = e.target;
+  if(!isEditableField(el)) return;
+  showFontMenuFor(el);
+}, true);
+
+// Keep menu positioned on scroll/resize (if visible)
+window.addEventListener("scroll", () => {
+  if(activeFontTarget) positionFontMenuNear(activeFontTarget);
+}, true);
+window.addEventListener("resize", () => {
+  if(activeFontTarget) positionFontMenuNear(activeFontTarget);
+});
+
+// Hide when clicking outside (but allow interacting with menu)
+document.addEventListener("mousedown", (e) => {
+  const menu = document.getElementById("fontMenu");
+  if(!menu || menu.style.display === "none") return;
+  if(menu.contains(e.target)) return;
+  if(activeFontTarget && (e.target === activeFontTarget)) return;
+  hideFontMenuSoon();
+});
+
+// Wire menu controls
+
+
+// Delegated wiring (apply changes ONLY on release)
+let pendingFontPx = null;
+
+function setPendingFont(px) {
+  const v = clamp(Number(px), FONT_MIN, FONT_MAX);
+  if(!Number.isFinite(v)) return;
+  pendingFontPx = v;
+  const sel = document.getElementById("fmSelect");
+  if(sel) sel.value = String(v);
+}
+
+function commitPendingFont() {
+  if(!activeFontTarget) { pendingFontPx = null; return; }
+  if(pendingFontPx == null) return;
+  applyFontToElement(activeFontTarget, pendingFontPx);
+  positionFontMenuNear(activeFontTarget);
+  pendingFontPx = null;
+}
+
+// Select: pick value → stage on change, commit on release/blur
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if(!el || el.id !== "fmSelect") return;
+  if(!activeFontTarget) return;
+  setPendingFont(el.value);
+});
+
+document.addEventListener("mouseup", (e) => {
+  const el = e.target;
+  if(el && el.id === "fmSelect") commitPendingFont();
+});
+
+document.addEventListener("touchend", (e) => {
+  const el = e.target;
+  if(el && el.id === "fmSelect") commitPendingFont();
+}, {passive:true});
+
+document.addEventListener("keyup", (e) => {
+  const el = e.target;
+  if(!el || el.id !== "fmSelect") return;
+  if(e.key === "Enter" || e.key === " " || e.key === "Spacebar") commitPendingFont();
+});
+
+document.addEventListener("blur", (e) => {
+  const el = e.target;
+  if(el && el.id === "fmSelect") commitPendingFont();
+}, true);
+
+// Buttons: stage on press, commit on release
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target;
+  if(!el) return;
+  if(el.id !== "fmMinus" && el.id !== "fmPlus") return;
+  if(!activeFontTarget) return;
+  const cur = clamp(getCurrentFontPx(activeFontTarget), FONT_MIN, FONT_MAX);
+  const next = el.id === "fmMinus" ? (cur - 2) : (cur + 2);
+  setPendingFont(next);
+});
+
+document.addEventListener("pointerup", (e) => {
+  const el = e.target;
+  if(!el) return;
+  if(el.id !== "fmMinus" && el.id !== "fmPlus") return;
+  commitPendingFont();
+});
+
+document.addEventListener("pointercancel", (e) => {
+  const el = e.target;
+  if(!el) return;
+  if(el.id !== "fmMinus" && el.id !== "fmPlus") return;
+  pendingFontPx = null;
+});
+
+
+loadFontPrefs();
+// --- end per-field font menu ---
+
+
+function parseTimeToSec(value) {
+  const t = (value ?? "").toString().trim();
+  if(!t) return null;
+  const parts = t.split(":").map(p => p.trim());
+  if(parts.length === 2) {
+    const [mm, ss] = parts;
+    if(!/^\d+$/.test(mm) || !/^\d+$/.test(ss)) return null;
+    return Number(mm)*60 + Number(ss);
+  }
+  if(parts.length === 3) {
+    const [hh, mm, ss] = parts;
+    if(!/^\d+$/.test(hh) || !/^\d+$/.test(mm) || !/^\d+$/.test(ss)) return null;
+    return Number(hh)*3600 + Number(mm)*60 + Number(ss);
+  }
+  return null;
+}
+
+function secToMMSS(sec) {
+  if(sec === null || sec === undefined || sec === "") return "";
+  const n = Number(sec);
+  if(!Number.isFinite(n)) return "";
+  const s = Math.max(0, Math.round(n));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2,"0") + ":" + String(r).padStart(2,"0");
+}
+
+function ensureNarrationForBeat(beatId) {
+  data.script ||= {};
+  data.script.narration ||= [];
+  let row = data.script.narration.find(r => r.beat_id === beatId);
+  if(!row) {
+    row = { beat_id: beatId, vo: "", notes: "" };
+    data.script.narration.push(row);
+  }
+  return row;
+}
+
+function ensureNodeForBeat(beat, index) {
+  data.board ||= { nodes:[], edges:[] };
+  data.board.nodes ||= [];
+  data.board.edges ||= [];
+  let node = data.board.nodes.find(n => n?.meta?.beat_id === beat.id);
+  if(!node) {
+    const x0 = 80, y0 = 120, dx = 340;
+    node = {
+      id: `node_${beat.id}`,
+      type: "beat_card",
+      x: x0 + index*dx,
+      y: y0,
+      title: beat.name || beat.id,
+      body_md: "",
+      tags: [],
+      links: [{ label: "YouTube", url: data?.source?.url || "" }],
+      meta: { beat_id: beat.id, start_time: beat.start_time ?? "", end_time: beat.end_time ?? "", start_time_sec: beat.start_time_sec ?? null, end_time_sec: beat.end_time_sec ?? null }
+    };
+    data.board.nodes.push(node);
+  }
+  node.meta ||= {};
+  node.meta.beat_id = beat.id;
+  return node;
+}
+
+function rebuildEdges() {
+  data.board ||= { nodes:[], edges:[] };
+  data.board.edges = [];
+  const beats = data.beats || [];
+  for(let i=0;i<beats.length-1;i++) {
+    data.board.edges.push({
+      from: `node_${beats[i].id}`,
+      to: `node_${beats[i+1].id}`,
+      label: "next"
+    });
+  }
+}
+
+function renderLists() {
+  const bullets = data?.summary?.bullets || [];
+  const takeaways = data?.summary?.key_takeaways || [];
+
+  const bulletsEl = document.getElementById("bulletsList");
+  bulletsEl.innerHTML = "";
+  bullets.forEach((txt, idx) => {
+    const row = document.createElement("div");
+    row.className = "listRow";
+    row.innerHTML = `
+      <input value="${esc(txt)}" data-kind="bullet" data-idx="${idx}" />
+      <button class="iconBtn" data-action="delBullet" data-idx="${idx}">✕</button>
+    `;
+    bulletsEl.appendChild(row);
+  });
+
+  const takeEl = document.getElementById("takeawaysList");
+  takeEl.innerHTML = "";
+  takeaways.forEach((txt, idx) => {
+    const row = document.createElement("div");
+    row.className = "listRow";
+    row.innerHTML = `
+      <input value="${esc(txt)}" data-kind="takeaway" data-idx="${idx}" />
+      <button class="iconBtn" data-action="delTakeaway" data-idx="${idx}">✕</button>
+    `;
+    takeEl.appendChild(row);
+  });
+}
+
+function buildCardBodyFromBeat(beat) {
+  const lines = (beat.notable_lines || []).slice(0,3);
+  const broll = (beat.assets?.broll || []).slice(0,4);
+  const gfx = (beat.assets?.graphics || []).slice(0,3);
+  const ost = (beat.assets?.onscreen_text || []);
+  return `**目标：** ${beat.goal || ""}
+**时间：** ${beat.start_time || ""} → ${beat.end_time || ""}
+
+**概要：** ${beat.beat_summary || ""}
+
+**金句/要点：**
+- ${lines.join("\n- ")}
+
+**B-roll：**
+- ${broll.join("\n- ")}
+
+**GFX：**
+- ${gfx.join("\n- ")}
+
+**On-screen：**
+- ${ost.join("\n- ")}`.trim();
+}
+
+function normalizeBeatTime(beat) {
+  // Ensure both string and sec exist; prefer string if provided
+  const stFromStr = parseTimeToSec(beat.start_time);
+  const enFromStr = parseTimeToSec(beat.end_time);
+  if(stFromStr !== null) beat.start_time_sec = stFromStr;
+  if(enFromStr !== null) beat.end_time_sec = enFromStr;
+
+  // If only seconds exist, backfill string
+  if((!beat.start_time || !beat.start_time.trim()) && beat.start_time_sec !== null && beat.start_time_sec !== undefined) {
+    beat.start_time = secToMMSS(beat.start_time_sec);
+  }
+  if((!beat.end_time || !beat.end_time.trim()) && beat.end_time_sec !== null && beat.end_time_sec !== undefined) {
+    beat.end_time = secToMMSS(beat.end_time_sec);
+  }
+}
+
+function renderCardsAndScript() {
+  const beats = data?.beats || [];
+  beats.forEach((b, i) => {
+    normalizeBeatTime(b);
+    const node = ensureNodeForBeat(b, i);
+    node.title = b.name || node.title;
+    node.tags = Array.isArray(b.retention_tactics) ? b.retention_tactics : (node.tags || []);
+
+    node.meta ||= {};
+    node.meta.start_time = b.start_time || "";
+    node.meta.end_time = b.end_time || "";
+    node.meta.start_time_sec = b.start_time_sec ?? null;
+    node.meta.end_time_sec = b.end_time_sec ?? null;
+
+    if(!node.body_md || node.body_md.trim().length === 0) {
+      node.body_md = buildCardBodyFromBeat(b);
+    }
+    ensureNarrationForBeat(b.id);
+  });
+  rebuildEdges();
+
+  const grid = document.getElementById("cardsGrid");
+  grid.innerHTML = "";
+  beats.forEach((b, i) => {
+    const node = ensureNodeForBeat(b, i);
+    const card = document.createElement("div");
+    card.className = "card";
+    const tagsCsv = (node.tags || []).join(", ");
+    card.innerHTML = `
+      <div class="small">beat_id: <span class="mono">${esc(b.id)}</span></div>
+      <div style="display:grid; gap:8px; margin-top:8px;">
+        <input data-bind="beat.name" data-beat="${esc(b.id)}" value="${esc(b.name || "")}" placeholder="Beat name" />
+        <div class="twoCol">
+          <input data-bind="beat.start_mmss" data-beat="${esc(b.id)}" value="${esc(b.start_time || "")}" placeholder="start_time (MM:SS)" />
+          <input data-bind="beat.end_mmss" data-beat="${esc(b.id)}" value="${esc(b.end_time || "")}" placeholder="end_time (MM:SS)" />
+        </div>
+        <div class="small">Derived seconds (read-only): <span class="mono">${b.start_time_sec ?? ""}</span> → <span class="mono">${b.end_time_sec ?? ""}</span></div>
+        <input data-bind="beat.goal" data-beat="${esc(b.id)}" value="${esc(b.goal || "")}" placeholder="Goal" />
+        <textarea data-bind="beat.summary" data-beat="${esc(b.id)}" style="min-height:90px;" placeholder="Beat summary">${esc(b.beat_summary || "")}</textarea>
+
+        <details>
+          <summary>Advanced (quotes / assets / tactics)</summary>
+          <div class="hr"></div>
+          <div class="small">Retention tactics (comma separated)</div>
+          <input data-bind="beat.tactics" data-beat="${esc(b.id)}" value="${esc((b.retention_tactics||[]).join(", "))}" placeholder="e.g., curiosity_gap, stakes" style="margin-top:6px;" />
+          <div class="hr"></div>
+          <div class="small">Notable lines (one per line)</div>
+          <textarea data-bind="beat.lines" data-beat="${esc(b.id)}" style="min-height:80px;" placeholder="One line per row">${esc((b.notable_lines||[]).join("\n"))}</textarea>
+          <div class="hr"></div>
+          <div class="small">B-roll (one per line)</div>
+          <textarea data-bind="beat.broll" data-beat="${esc(b.id)}" style="min-height:80px;" placeholder="One per row">${esc((b.assets?.broll||[]).join("\n"))}</textarea>
+          <div class="small" style="margin-top:8px;">Graphics (one per line)</div>
+          <textarea data-bind="beat.gfx" data-beat="${esc(b.id)}" style="min-height:80px;" placeholder="One per row">${esc((b.assets?.graphics||[]).join("\n"))}</textarea>
+          <div class="small" style="margin-top:8px;">On-screen text (one per line)</div>
+          <textarea data-bind="beat.ost" data-beat="${esc(b.id)}" style="min-height:80px;" placeholder="One per row">${esc((b.assets?.onscreen_text||[]).join("\n"))}</textarea>
+        </details>
+
+        <div class="hr"></div>
+        <div class="small">Card tags (synced from tactics)</div>
+        <input data-bind="node.tags" data-beat="${esc(b.id)}" value="${esc(tagsCsv)}" placeholder="tags, comma, separated" />
+        <div class="small">Card body (board.nodes[].body_md)</div>
+        <textarea data-bind="node.body" data-beat="${esc(b.id)}" style="min-height:160px;" placeholder="Markdown body">${esc(node.body_md || "")}</textarea>
+
+        <div class="row">
+          <button class="iconBtn" data-action="deleteBeat" data-beat="${esc(b.id)}">Delete beat</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  const scriptGrid = document.getElementById("scriptGrid");
+  scriptGrid.innerHTML = "";
+  beats.forEach((b) => {
+    const row = ensureNarrationForBeat(b.id);
+    const box = document.createElement("div");
+    box.className = "card";
+    box.innerHTML = `
+      <div class="small">beat_id: <span class="mono">${esc(b.id)}</span></div>
+      <div style="font-weight:800; margin-top:6px;">${esc(b.name || b.id)}</div>
+      <div class="small" style="margin-top:8px;">VO</div>
+      <textarea data-bind="script.vo" data-beat="${esc(b.id)}" style="min-height:140px;" placeholder="Voiceover">${esc(row.vo || "")}</textarea>
+      <div class="small" style="margin-top:8px;">Notes</div>
+      <textarea data-bind="script.notes" data-beat="${esc(b.id)}" style="min-height:90px;" placeholder="Notes">${esc(row.notes || "")}</textarea>
+    `;
+    scriptGrid.appendChild(box);
+  });
+  // Re-apply per-field font prefs after re-render
+  applyFontPrefsToDOM();
+}
+
+function renderAll() {
+  document.getElementById("jsonInput").value = JSON.stringify(data, null, 2);
+
+  const src = data.source || {};
+  document.getElementById("srcTitle").value = src.title || "";
+  document.getElementById("srcUrl").value = src.url || "";
+  document.getElementById("srcChannel").value = src.channel || "";
+  document.getElementById("srcLang").value = src.language || "";
+  document.getElementById("srcType").value = src.type || "";
+  document.getElementById("srcTranscript").value = src.transcript_source || "";
+
+  data.summary ||= {};
+  document.getElementById("oneLiner").value = data.summary.one_liner || "";
+  document.getElementById("styleTarget").value = data.script?.style_target || "";
+
+  renderLists();
+  renderCardsAndScript();
+  setStatus(`Loaded. Beats: ${(data.beats||[]).length} · Nodes: ${(data.board?.nodes||[]).length}`);
+  // Re-apply per-field font prefs after DOM updates
+  applyFontPrefsToDOM();
+}
+
+
+function syncToJsonTextarea() {
+  document.getElementById("jsonInput").value = JSON.stringify(data, null, 2);
+}
+
+function bindTopLevelInputs() {
+  const map = [
+    ["srcTitle", () => (data.source ||= {}), "title"],
+    ["srcUrl", () => (data.source ||= {}), "url"],
+    ["srcChannel", () => (data.source ||= {}), "channel"],
+    ["srcLang", () => (data.source ||= {}), "language"],
+    ["srcType", () => (data.source ||= {}), "type"],
+    ["srcTranscript", () => (data.source ||= {}), "transcript_source"],
+  ];
+  map.forEach(([id, getObj, key]) => {
+    document.getElementById(id).addEventListener("input", (e) => {
+      const obj = getObj();
+      obj[key] = e.target.value;
+      syncToJsonTextarea();
+    });
+  });
+
+  document.getElementById("oneLiner").addEventListener("input", (e) => {
+    data.summary ||= {};
+    data.summary.one_liner = e.target.value;
+    syncToJsonTextarea();
+  });
+
+  document.getElementById("styleTarget").addEventListener("input", (e) => {
+    data.script ||= {};
+    data.script.style_target = e.target.value;
+    syncToJsonTextarea();
+  });
+}
+
+function splitLines(v) {
+  return (v || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+function splitCSV(v) {
+  return (v || "").split(",").map(s => s.trim()).filter(Boolean);
+}
+
+function findBeat(beatId) {
+  return (data.beats || []).find(b => b.id === beatId);
+}
+
+function findNodeByBeat(beatId) {
+  return (data.board?.nodes || []).find(n => n?.meta?.beat_id === beatId);
+}
+
+function handleEditorInput(e) {
+  const el = e.target;
+  const bind = el.getAttribute("data-bind");
+  const beatId = el.getAttribute("data-beat");
+  if(!bind || !beatId) return;
+
+  const beat = findBeat(beatId);
+  if(!beat) return;
+
+  if(bind === "beat.name") {
+    beat.name = el.value;
+    const node = findNodeByBeat(beatId);
+    if(node) node.title = beat.name;
+    renderCardsAndScript();
+    syncToJsonTextarea();
+    return;
+  }
+  if(bind === "beat.start_mmss") {
+    beat.start_time = el.value;
+    const sec = parseTimeToSec(el.value);
+    if(sec !== null) beat.start_time_sec = sec;
+    beat.start_time = beat.start_time_sec !== null && beat.start_time_sec !== undefined ? secToMMSS(beat.start_time_sec) : (beat.start_time || "");
+    const node = findNodeByBeat(beatId);
+    if(node) {
+      node.meta ||= {};
+      node.meta.start_time = beat.start_time || "";
+      node.meta.start_time_sec = beat.start_time_sec ?? null;
+    }
+    renderCardsAndScript();
+    syncToJsonTextarea();
+    return;
+  }
+  if(bind === "beat.end_mmss") {
+    beat.end_time = el.value;
+    const sec = parseTimeToSec(el.value);
+    if(sec !== null) beat.end_time_sec = sec;
+    beat.end_time = beat.end_time_sec !== null && beat.end_time_sec !== undefined ? secToMMSS(beat.end_time_sec) : (beat.end_time || "");
+    const node = findNodeByBeat(beatId);
+    if(node) {
+      node.meta ||= {};
+      node.meta.end_time = beat.end_time || "";
+      node.meta.end_time_sec = beat.end_time_sec ?? null;
+    }
+    renderCardsAndScript();
+    syncToJsonTextarea();
+    return;
+  }
+
+  if(bind === "beat.goal") { beat.goal = el.value; syncToJsonTextarea(); return; }
+  if(bind === "beat.summary") { beat.beat_summary = el.value; syncToJsonTextarea(); return; }
+  if(bind === "beat.tactics") {
+    beat.retention_tactics = splitCSV(el.value);
+    const node = findNodeByBeat(beatId);
+    if(node) node.tags = beat.retention_tactics;
+    renderCardsAndScript();
+    syncToJsonTextarea();
+    return;
+  }
+  if(bind === "beat.lines") { beat.notable_lines = splitLines(el.value); syncToJsonTextarea(); return; }
+  if(bind === "beat.broll") { beat.assets ||= {}; beat.assets.broll = splitLines(el.value); syncToJsonTextarea(); return; }
+  if(bind === "beat.gfx") { beat.assets ||= {}; beat.assets.graphics = splitLines(el.value); syncToJsonTextarea(); return; }
+  if(bind === "beat.ost") { beat.assets ||= {}; beat.assets.onscreen_text = splitLines(el.value); syncToJsonTextarea(); return; }
+
+  if(bind === "node.tags") { const node = findNodeByBeat(beatId); if(node) node.tags = splitCSV(el.value); syncToJsonTextarea(); return; }
+  if(bind === "node.body") { const node = findNodeByBeat(beatId); if(node) node.body_md = el.value; syncToJsonTextarea(); return; }
+
+  if(bind === "script.vo") { const row = ensureNarrationForBeat(beatId); row.vo = el.value; syncToJsonTextarea(); return; }
+  if(bind === "script.notes") { const row = ensureNarrationForBeat(beatId); row.notes = el.value; syncToJsonTextarea(); return; }
+}
+
+function handleClick(e) {
+  const t = e.target;
+  const action = t.getAttribute("data-action");
+  if(!action) return;
+
+  if(action === "delBullet") {
+    const idx = Number(t.getAttribute("data-idx"));
+    data.summary ||= {};
+    data.summary.bullets ||= [];
+    data.summary.bullets.splice(idx, 1);
+    renderLists();
+    syncToJsonTextarea();
+  }
+  if(action === "delTakeaway") {
+    const idx = Number(t.getAttribute("data-idx"));
+    data.summary ||= {};
+    data.summary.key_takeaways ||= [];
+    data.summary.key_takeaways.splice(idx, 1);
+    renderLists();
+    syncToJsonTextarea();
+  }
+  if(action === "deleteBeat") {
+    const beatId = t.getAttribute("data-beat");
+    data.beats = (data.beats || []).filter(b => b.id !== beatId);
+    if(data.script?.narration) data.script.narration = data.script.narration.filter(r => r.beat_id !== beatId);
+    if(data.board?.nodes) data.board.nodes = data.board.nodes.filter(n => n?.meta?.beat_id !== beatId);
+    rebuildEdges();
+    renderAll();
+    syncToJsonTextarea();
+  }
+}
+
+function addBullet() {
+  data.summary ||= {};
+  data.summary.bullets ||= [];
+  data.summary.bullets.push("New bullet");
+  renderLists();
+  syncToJsonTextarea();
+}
+function addTakeaway() {
+  data.summary ||= {};
+  data.summary.key_takeaways ||= [];
+  data.summary.key_takeaways.push("New takeaway");
+  renderLists();
+  syncToJsonTextarea();
+}
+
+function makeId(i) {
+  const pad = String(i).padStart(2,"0");
+  return `beat_${pad}`;
+}
+function addBeat() {
+  data.beats ||= [];
+  let i = data.beats.length + 1;
+  let id = makeId(i);
+  const ids = new Set(data.beats.map(b => b.id));
+  while(ids.has(id)) { i++; id = makeId(i); }
+  data.beats.push({
+    id,
+    name: "New beat",
+    start_time: "",
+    end_time: "",
+    start_time_sec: null,
+    end_time_sec: null,
+    goal: "",
+    beat_summary: "",
+    notable_lines: [],
+    retention_tactics: [],
+    assets: { broll:[], graphics:[], onscreen_text:[] }
+  });
+  ensureNarrationForBeat(id);
+  ensureNodeForBeat({id, name:"New beat"}, data.beats.length-1);
+  rebuildEdges();
+  renderAll();
+  syncToJsonTextarea();
+}
+
+function buildStandaloneEditorHTMLWithData(current) {
+  const doc = document.documentElement.outerHTML;
+  return doc.replace(/const EMBEDDED_DATA = ([\s\S]*?);\nlet data =/m, () => {
+    return `const EMBEDDED_DATA = ${JSON.stringify(current)};\nlet data =`;
+  });
+}
+
+function buildDocsTableHTML(current) {
+  const src = current.source || {};
+  const summary = current.summary || {};
+  const narration = (current.script && current.script.narration) ? current.script.narration : [];
+  const narrMap = new Map(narration.map(r => [r.beat_id, r]));
+  const beats = current.beats || [];
+
+  const esc2 = (s) => (s ?? "").toString()
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;");
+
+  const nlToBr = (s) => esc2(s).replaceAll("\n","<br>");
+
+  const bullets = (summary.bullets || []).map(b => `<li>${esc2(b)}</li>`).join("");
+  const takeaways = (summary.key_takeaways || []).map(b => `<li>${esc2(b)}</li>`).join("");
+
+  const rows = beats.map((b) => {
+    const r = narrMap.get(b.id) || {};
+    const lines = (b.notable_lines || []).join("\n");
+    const broll = (b.assets?.broll || []).join("\n");
+    const gfx = (b.assets?.graphics || []).join("\n");
+    const ost = (b.assets?.onscreen_text || []).join("\n");
+    const tactics = (b.retention_tactics || []).join(", ");
+    const st = b.start_time || secToMMSS(b.start_time_sec) || "";
+    const en = b.end_time || secToMMSS(b.end_time_sec) || "";
+    return `<tr>
+      <td>${esc2(b.id)}</td>
+      <td>${esc2(b.name || "")}</td>
+      <td>${esc2(st)}</td>
+      <td>${esc2(en)}</td>
+      <td>${nlToBr(b.goal || "")}</td>
+      <td>${nlToBr(b.beat_summary || "")}</td>
+      <td>${esc2(tactics)}</td>
+      <td>${nlToBr(lines)}</td>
+      <td>${nlToBr(broll)}</td>
+      <td>${nlToBr(gfx)}</td>
+      <td>${nlToBr(ost)}</td>
+      <td>${nlToBr(r.vo || "")}</td>
+      <td>${nlToBr(r.notes || "")}</td>
+    </tr>`;
+  }).join("");
+
+  const embeddedJson = esc2(JSON.stringify(current));
+
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc2(src.title || "Moodboard Script Doc")}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color:#111; }
+  h1 { margin:0 0 6px; font-size:22px; }
+  .meta { color:#555; font-size:12px; margin-bottom:18px; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { border: 1px solid #c9c9c9; padding: 8px; vertical-align: top; word-wrap: break-word; }
+  th { background: #f3f3f3; }
+  .twoCol { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .box { border:1px solid #c9c9c9; padding:12px; border-radius: 8px; }
+  ul { margin: 6px 0 0 18px; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; margin: 10px 0 18px; }
+  button { padding: 8px 10px; border:1px solid #999; background:#fff; cursor:pointer; border-radius: 6px; }
+  button:hover { background:#f7f7f7; }
+  .note { font-size:12px; color:#555; margin-top:10px; }
+  [contenteditable="true"] { outline: 2px solid rgba(138,180,255,.35); outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <h1 contenteditable="true">${esc2(src.title || "")}</h1>
+  <div class="meta">
+    <div><b>URL:</b> <span contenteditable="true">${esc2(src.url || "")}</span></div>
+    <div><b>Channel:</b> <span contenteditable="true">${esc2(src.channel || "")}</span> &nbsp; | &nbsp; <b>Language:</b> <span contenteditable="true">${esc2(src.language || "")}</span></div>
+    <div><b>Generated:</b> ${esc2((src.generated_at || current?.source?.generated_at || ""))}</div>
+  </div>
+
+  <div class="btns">
+    <button onclick="copyTable()">Copy beats table (for Google Docs)</button>
+    <button onclick="copyAll()">Copy entire document</button>
+  </div>
+  <div class="note">
+    Tip: Open this HTML → click “Copy beats table” → paste into Google Docs. It will paste as a real editable table.
+  </div>
+
+  <div class="twoCol" style="margin-top:18px;">
+    <div class="box">
+      <b>One-liner</b>
+      <div contenteditable="true" style="margin-top:6px;">${nlToBr(summary.one_liner || "")}</div>
+    </div>
+    <div class="box">
+      <b>Style target</b>
+      <div contenteditable="true" style="margin-top:6px;">${esc2((current.script && current.script.style_target) ? current.script.style_target : "")}</div>
+    </div>
+  </div>
+
+  <div class="twoCol" style="margin-top:12px;">
+    <div class="box">
+      <b>Bullets</b>
+      <ul contenteditable="true">${bullets || "<li></li>"}</ul>
+    </div>
+    <div class="box">
+      <b>Key takeaways</b>
+      <ul contenteditable="true">${takeaways || "<li></li>"}</ul>
+    </div>
+  </div>
+
+  <h2 style="margin:22px 0 10px;">Beats & Script</h2>
+  <table id="beatsTable">
+    <thead>
+      <tr>
+        <th style="width:90px;">Beat ID</th>
+        <th style="width:200px;">Beat name</th>
+        <th style="width:90px;">Start (MM:SS)</th>
+        <th style="width:90px;">End (MM:SS)</th>
+        <th style="width:180px;">Goal</th>
+        <th style="width:260px;">Beat summary</th>
+        <th style="width:160px;">Tactics</th>
+        <th style="width:220px;">Notable lines</th>
+        <th style="width:200px;">B-roll</th>
+        <th style="width:200px;">GFX</th>
+        <th style="width:180px;">On-screen</th>
+        <th style="width:340px;">VO</th>
+        <th style="width:220px;">Notes</th>
+      </tr>
+    </thead>
+    <tbody contenteditable="true">
+      ${rows || ""}
+    </tbody>
+  </table>
+
+  <script type="application/json" id="embeddedBundle">${embeddedJson}<\/script>
+  <script>
+    function copyRange(node) {
+      const range = document.createRange();
+      range.selectNode(node);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('copy');
+      sel.removeAllRanges();
+    }
+    function copyTable() {
+      copyRange(document.getElementById('beatsTable'));
+      alert('Copied beats table. Paste into Google Docs.');
+    }
+    function copyAll() {
+      copyRange(document.body);
+      alert('Copied entire document. Paste into Google Docs.');
+    }
+  <\/script>
+
+<div id="fontMenu" role="dialog" aria-label="Font size menu">
+  <div class="fmRow">
+    <label>Font size</label>
+    <button id="fmMinus" title="Smaller">−</button>
+    <select id="fmSelect" aria-label="Select font size"></select>
+    <button id="fmPlus" title="Bigger">+</button>
+  </div>
+  <div class="fmHint">Applies to this field only.</div>
+</div>
+
+</body>
+</html>`;
+}
+
+function loadFromTextarea() {
+  const input = document.getElementById("jsonInput").value;
+  const [obj, err] = safeParse(input);
+  if(err) { alert("Invalid JSON: " + err.message); return; }
+  data = obj;
+  data.summary ||= { bullets:[], key_takeaways:[] };
+  data.summary.bullets ||= [];
+  data.summary.key_takeaways ||= [];
+  data.script ||= { style_target:"", narration:[] };
+  data.script.narration ||= [];
+  data.board ||= { nodes:[], edges:[] };
+  data.board.nodes ||= [];
+  data.board.edges ||= [];
+  // normalize beat time
+  (data.beats||[]).forEach(normalizeBeatTime);
+  renderAll();
+  setStatus("Loaded JSON into editor.");
+}
+
+document.getElementById("loadBtn").addEventListener("click", loadFromTextarea);
+
+document.getElementById("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  try {
+    const text = await file.text();
+    document.getElementById("jsonInput").value = text;
+    loadFromTextarea();
+    setStatus(`Imported: ${file.name}`);
+  } catch(err) {
+    alert("Failed to read file: " + err.message);
+  }
+});
+
+document.getElementById("exportJsonBtn").addEventListener("click", () => {
+  // Normalize beats before export (ensure strings are MM:SS)
+  (data.beats||[]).forEach((b)=>{ 
+    normalizeBeatTime(b);
+    b.start_time = b.start_time_sec !== null && b.start_time_sec !== undefined ? secToMMSS(b.start_time_sec) : (b.start_time||"");
+    b.end_time = b.end_time_sec !== null && b.end_time_sec !== undefined ? secToMMSS(b.end_time_sec) : (b.end_time||"");
+  });
+  // Sync nodes meta times
+  (data.board?.nodes||[]).forEach((n)=>{
+    if(n?.meta?.beat_id){
+      const b = findBeat(n.meta.beat_id);
+      if(b){
+        n.meta.start_time = b.start_time || "";
+        n.meta.end_time = b.end_time || "";
+        n.meta.start_time_sec = b.start_time_sec ?? null;
+        n.meta.end_time_sec = b.end_time_sec ?? null;
+      }
+    }
+  });
+  const title = (data?.source?.title || "moodboard_bundle").replace(/[^a-z0-9]+/gi, "_").slice(0,60);
+  download(title + "_mmss.json", "application/json", JSON.stringify(data, null, 2));
+});
+
+document.getElementById("exportHtmlBtn").addEventListener("click", () => {
+  const title = (data?.source?.title || "moodboard_bundle").replace(/[^a-z0-9]+/gi, "_").slice(0,60);
+  const out = buildDocsTableHTML(data);
+  download(title + "_docs_table_mmss.html", "text/html", out);
+});
+
+document.getElementById("exportEditorHtmlBtn").addEventListener("click", () => {
+  const title = (data?.source?.title || "moodboard_bundle").replace(/[^a-z0-9]+/gi, "_").slice(0,60);
+  const out = buildStandaloneEditorHTMLWithData(data);
+  download(title + "_editor_mmss.html", "text/html", out);
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  data = structuredClone(EMBEDDED_DATA);
+  (data.beats||[]).forEach(normalizeBeatTime);
+  renderAll();
+  setStatus("Reset to embedded sample.");
+});
+
+document.getElementById("addBulletBtn").addEventListener("click", addBullet);
+document.getElementById("addTakeawayBtn").addEventListener("click", addTakeaway);
+document.getElementById("addBeatBtn").addEventListener("click", addBeat);
+
+document.addEventListener("input", handleEditorInput);
+document.addEventListener("click", handleClick);
+
+// Live-edit list inputs
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  const kind = el.getAttribute("data-kind");
+  const idx = el.getAttribute("data-idx");
+  if(kind === "bullet") {
+    data.summary ||= {};
+    data.summary.bullets ||= [];
+    data.summary.bullets[Number(idx)] = el.value;
+    syncToJsonTextarea();
+  }
+  if(kind === "takeaway") {
+    data.summary ||= {};
+    data.summary.key_takeaways ||= [];
+    data.summary.key_takeaways[Number(idx)] = el.value;
+    syncToJsonTextarea();
+  }
+});
+
+(data.beats||[]).forEach(normalizeBeatTime);
+renderAll();
+bindTopLevelInputs();
+</script>
+
+<div id="fontMenu" role="dialog" aria-label="Font size menu">
+  <div class="fmRow">
+    <label>Font size</label>
+    <button id="fmMinus" title="Smaller">−</button>
+    <select id="fmSelect" aria-label="Select font size"></select>
+    <button id="fmPlus" title="Bigger">+</button>
+  </div>
+  <div class="fmHint">Applies to this field only.</div>
+</div>
+
+
+</body>
+</html>
